@@ -1,6 +1,6 @@
 # QuickCall
 
-QuickCall puts a small call widget on your Android lock screen so you can reach your most important contacts without unlocking the phone first. You save up to three contacts, lock your screen, and the widget is right there waiting.
+QuickCall puts a small call widget on your Android lock screen so you can reach your most important contacts without unlocking the phone first. You save up to three contacts, lock your screen, and the widget is right there waiting. I thought about making this app after seeing my grandfather struggle with his phone; now, if he needs help, he can get it really quickly.
 
 ## What it does
 
