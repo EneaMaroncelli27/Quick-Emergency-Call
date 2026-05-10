@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,12 +52,52 @@ import com.quickcall.data.Contact
 import com.quickcall.data.ContactsRepository
 import kotlinx.coroutines.launch
 
+private data class Strings(
+    val subtitle: String,
+    val contactLabel: String,
+    val nameLabel: String,
+    val phoneLabel: String,
+    val importCd: String,
+    val removeCd: String,
+    val addContact: String,
+    val errorEmpty: String,
+    val saveButton: String,
+) {
+    companion object {
+        val EN = Strings(
+            subtitle    = "These numbers will appear as call buttons on your lock screen.",
+            contactLabel = "Contact",
+            nameLabel   = "Name",
+            phoneLabel  = "Phone number",
+            importCd    = "Import from contacts",
+            removeCd    = "Remove contact",
+            addContact  = "Add another contact",
+            errorEmpty  = "All number fields must be filled in.",
+            saveButton  = "Save & Activate",
+        )
+        val IT = Strings(
+            subtitle    = "Questi numeri appariranno come pulsanti di chiamata nella schermata di blocco.",
+            contactLabel = "Contatto",
+            nameLabel   = "Nome",
+            phoneLabel  = "Numero di telefono",
+            importCd    = "Importa dai contatti",
+            removeCd    = "Rimuovi contatto",
+            addContact  = "Aggiungi un altro contatto",
+            errorEmpty  = "Tutti i campi numero devono essere compilati.",
+            saveButton  = "Salva e Attiva",
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val storedContacts by repository.contacts.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var language by remember { mutableStateOf("en") }
+    val strings = if (language == "en") Strings.EN else Strings.IT
 
     var contacts by remember(storedContacts) {
         mutableStateOf(storedContacts.ifEmpty { listOf(Contact("", "")) })
@@ -101,6 +142,15 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 },
+                actions = {
+                    TextButton(onClick = { language = if (language == "en") "it" else "en" }) {
+                        Text(
+                            text = if (language == "en") "🇮🇹" else "🇬🇧",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary
                 )
@@ -115,7 +165,7 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
         ) {
             Spacer(Modifier.height(16.dp))
             Text(
-                "These numbers will appear as call buttons on your lock screen.",
+                strings.subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -126,6 +176,7 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
                     ContactCard(
                         contact = contact,
                         index = index + 1,
+                        strings = strings,
                         onContactChange = { updated ->
                             contacts = contacts.toMutableList().also { it[index] = updated }
                             error = ""
@@ -155,7 +206,7 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
                 ) {
                     Icon(Icons.Default.PersonAdd, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Add another contact", style = MaterialTheme.typography.labelLarge)
+                    Text(strings.addContact, style = MaterialTheme.typography.labelLarge)
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -172,7 +223,7 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
             Button(
                 onClick = {
                     if (contacts.any { it.number.isBlank() }) {
-                        error = "All number fields must be filled in."
+                        error = strings.errorEmpty
                         return@Button
                     }
                     error = ""
@@ -187,7 +238,7 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
                     .height(56.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("Save & Activate", style = MaterialTheme.typography.labelLarge)
+                Text(strings.saveButton, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -197,6 +248,7 @@ fun SettingsScreen(repository: ContactsRepository, onSaved: () -> Unit) {
 private fun ContactCard(
     contact: Contact,
     index: Int,
+    strings: Strings,
     onContactChange: (Contact) -> Unit,
     onPickFromContacts: () -> Unit,
     onDelete: (() -> Unit)?
@@ -213,7 +265,7 @@ private fun ContactCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Contact $index",
+                    "${strings.contactLabel} $index",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -221,7 +273,7 @@ private fun ContactCard(
                 OutlinedTextField(
                     value = contact.name,
                     onValueChange = { onContactChange(contact.copy(name = it)) },
-                    label = { Text("Name") },
+                    label = { Text(strings.nameLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge
@@ -230,7 +282,7 @@ private fun ContactCard(
                 OutlinedTextField(
                     value = contact.number,
                     onValueChange = { onContactChange(contact.copy(number = it)) },
-                    label = { Text("Phone number") },
+                    label = { Text(strings.phoneLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -245,7 +297,7 @@ private fun ContactCard(
                 ) {
                     Icon(
                         Icons.Default.Person,
-                        contentDescription = "Import from contacts",
+                        contentDescription = strings.importCd,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
                     )
@@ -258,7 +310,7 @@ private fun ContactCard(
                     ) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Remove contact $index",
+                            contentDescription = "${strings.removeCd} $index",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(28.dp)
                         )

@@ -25,6 +25,7 @@ class CallNotificationService : Service() {
     private val job = SupervisorJob()
     private val scope = CoroutineScope(Dispatchers.Main + job)
     private val repository by lazy { ContactsRepository(applicationContext) }
+    private var initialLaunchDone = false
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -40,8 +41,11 @@ class CallNotificationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildForegroundNotification())
-        val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
-        if (km.isKeyguardLocked) launchLockScreen()
+        if (!initialLaunchDone) {
+            initialLaunchDone = true
+            val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+            if (km.isKeyguardLocked) launchLockScreen()
+        }
         return START_STICKY
     }
 
